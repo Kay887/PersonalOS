@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personal OS — Kayz</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #111118;
+  --surface2: #18181f;
+  --border: #2a2a35;
+  --accent: #c8f04a;
+  --accent2: #4af0c8;
+  --accent3: #f04a8a;
+  --accent4: #f0a84a;
+  --text: #e8e8f0;
+  --text-dim: #6b6b80;
+  --text-mid: #a0a0b8;
+  --mono: 'DM Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+  --display: 'Syne', sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(200,240,74,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(200,240,74,0.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+.app{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:24px 20px;}
+
+/* HEADER */
+.header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:28px;padding-bottom:20px;border-bottom:1px solid var(--border);}
+.header-left h1{font-family:var(--display);font-size:26px;font-weight:800;letter-spacing:-0.5px;}
+.header-left h1 span{color:var(--accent);}
+.header-left p{font-family:var(--mono);font-size:10px;color:var(--text-dim);margin-top:3px;letter-spacing:1px;text-transform:uppercase;}
+.header-right{text-align:right;}
+#live-time{font-family:var(--mono);font-size:20px;font-weight:500;color:var(--accent);letter-spacing:2px;}
+#live-date{font-family:var(--mono);font-size:9px;color:var(--text-dim);margin-top:2px;letter-spacing:1px;}
+
+/* WEEK STRIP */
+.week-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:24px;}
+.week-day{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 6px;text-align:center;cursor:pointer;transition:all 0.2s;}
+.week-day:hover{border-color:rgba(200,240,74,0.3);}
+.week-day.active-day{border-color:var(--accent);background:rgba(200,240,74,0.07);}
+.week-day.today-wd{border-color:rgba(200,240,74,0.4);}
+.week-day .wd-name{font-family:var(--mono);font-size:9px;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;}
+.week-day .wd-date{font-family:var(--display);font-size:16px;font-weight:700;color:var(--text);margin:3px 0;}
+.week-day.active-day .wd-date{color:var(--accent);}
+.week-day .wd-score{font-family:var(--mono);font-size:9px;color:var(--text-dim);}
+.week-day.has-score .wd-score{color:var(--accent2);}
+
+/* TABS */
+.tabs{display:flex;gap:4px;margin-bottom:24px;background:var(--surface);padding:4px;border-radius:10px;border:1px solid var(--border);}
+.tab-btn{flex:1;padding:9px 12px;background:transparent;border:none;border-radius:7px;color:var(--text-dim);font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all 0.2s;}
+.tab-btn:hover{color:var(--text);}
+.tab-btn.active{background:var(--surface2);color:var(--accent);border:1px solid var(--border);}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px;}
+.card-title{font-family:var(--display);font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.card-title .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0;}
+.card-title .sub{color:var(--text-dim);font-size:10px;font-weight:400;margin-left:4px;}
+
+/* PROGRESS */
+.progress-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:10px 14px;background:var(--surface2);border-radius:8px;border:1px solid var(--border);}
+.progress-label{font-family:var(--mono);font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;min-width:100px;}
+.progress-bar-wrap{flex:1;height:5px;background:var(--bg);border-radius:3px;overflow:hidden;}
+.progress-bar-fill{height:100%;background:var(--accent);border-radius:3px;transition:width 0.5s ease;}
+.progress-pct{font-family:var(--mono);font-size:11px;color:var(--accent);min-width:36px;text-align:right;}
+
+/* SECTION LABEL */
+.section-label{font-family:var(--mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin:16px 0 8px;display:flex;align-items:center;gap:8px;}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ===== WEEKLY MILESTONES ===== */
+.milestone-header{display:grid;grid-template-columns:1fr 80px 80px 80px;gap:8px;padding:0 12px 8px;border-bottom:1px solid var(--border);margin-bottom:8px;}
+.milestone-header span{font-family:var(--mono);font-size:9px;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;text-align:center;}
+.milestone-header span:first-child{text-align:left;}
+
+.milestone-row{display:grid;grid-template-columns:1fr 80px 80px 80px;gap:8px;align-items:center;padding:10px 12px;background:var(--surface2);border:1px solid transparent;border-radius:8px;margin-bottom:6px;transition:all 0.2s;}
+.milestone-row:hover{border-color:var(--border);}
+.milestone-row.ms-hit{border-color:rgba(200,240,74,0.25);background:rgba(200,240,74,0.04);}
+.milestone-row.ms-behind{border-color:rgba(240,74,138,0.2);background:rgba(240,74,138,0.03);}
+
+.ms-name{font-size:13px;color:var(--text);font-weight:500;}
+.ms-name small{display:block;font-family:var(--mono);font-size:9px;color:var(--text-dim);margin-top:1px;}
+
+.ms-cell{text-align:center;}
+.ms-target-input{width:60px;background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:5px 8px;color:var(--accent4);font-family:var(--mono);font-size:12px;outline:none;text-align:center;}
+.ms-target-input:focus{border-color:var(--accent4);}
+.ms-actual{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--text);}
+.ms-actual.beat{color:var(--accent);}
+.ms-actual.behind{color:var(--accent3);}
+.ms-bar-wrap{width:60px;height:4px;background:var(--bg);border-radius:2px;overflow:hidden;margin:0 auto 2px;}
+.ms-bar-fill{height:100%;background:var(--accent);border-radius:2px;transition:width 0.4s;}
+
+.ms-unit{font-family:var(--mono);font-size:9px;color:var(--text-dim);text-align:center;margin-top:2px;}
+
+/* Time allocation grid */
+.time-alloc-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;}
+.ta-day{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 4px;text-align:center;}
+.ta-day-name{font-family:var(--mono);font-size:8px;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;}
+.ta-day-hrs{font-family:var(--display);font-size:18px;font-weight:800;color:var(--text-mid);margin:3px 0;}
+.ta-day-hrs.active-hrs{color:var(--accent);}
+.ta-day-hrs.weekend-hrs{color:var(--accent4);}
+.ta-slot-mini{font-family:var(--mono);font-size:8px;color:var(--text-dim);line-height:1.4;}
+
+/* Time split forecast */
+.forecast-block{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:8px;}
+.fb-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.fb-name{font-size:13px;font-weight:500;color:var(--text);}
+.fb-badge{font-family:var(--mono);font-size:9px;padding:3px 7px;border-radius:4px;letter-spacing:1px;text-transform:uppercase;}
+.badge-deep{background:rgba(240,168,74,0.1);color:var(--accent4);}
+.badge-health{background:rgba(74,240,200,0.1);color:var(--accent2);}
+.badge-work{background:rgba(200,240,74,0.1);color:var(--accent);}
+.badge-pers{background:rgba(240,74,138,0.1);color:var(--accent3);}
+
+.fb-hours-row{display:flex;align-items:center;gap:10px;}
+.fb-hrs-label{font-family:var(--mono);font-size:9px;color:var(--text-dim);min-width:80px;}
+.fb-hrs-input{width:55px;background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:4px 6px;color:var(--accent4);font-family:var(--mono);font-size:12px;outline:none;text-align:center;}
+.fb-hrs-input:focus{border-color:var(--accent4);}
+.fb-hrs-spacer{font-family:var(--mono);font-size:10px;color:var(--text-dim);}
+.fb-note{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:7px 9px;color:var(--text);font-family:var(--mono);font-size:10px;resize:none;height:44px;outline:none;margin-top:8px;}
+.fb-note:focus{border-color:rgba(200,240,74,0.3);}
+
+/* Total hours bar */
+.hours-summary{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--bg);border-radius:8px;border:1px solid var(--border);margin-top:12px;}
+.hours-bar-wrap{flex:1;height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;}
+.hours-bar-fill{height:100%;background:var(--accent);border-radius:4px;transition:width 0.4s;}
+.hours-total{font-family:var(--mono);font-size:12px;color:var(--accent);min-width:80px;text-align:right;}
+
+/* ===== WEEK VIEW GRID ===== */
+.week-view-grid{display:grid;grid-template-columns:120px repeat(6,1fr);gap:4px;margin-top:4px;}
+.wv-header{font-family:var(--mono);font-size:9px;color:var(--text-dim);text-align:center;padding:6px 4px;letter-spacing:1px;text-transform:uppercase;}
+.wv-header.today-col{color:var(--accent);}
+.wv-row-label{font-family:var(--mono);font-size:10px;color:var(--text-dim);padding:6px 8px;display:flex;align-items:center;border-right:1px solid var(--border);}
+.wv-cell{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:6px;min-height:54px;cursor:pointer;transition:all 0.15s;position:relative;}
+.wv-cell:hover{border-color:rgba(200,240,74,0.3);}
+.wv-cell.wv-done{background:rgba(200,240,74,0.06);border-color:rgba(200,240,74,0.25);}
+.wv-cell.wv-na{background:rgba(42,42,53,0.3);border-color:transparent;cursor:default;}
+.wv-cell.wv-today{border-color:rgba(200,240,74,0.4);}
+.wv-cell .wv-planned{font-family:var(--mono);font-size:9px;color:var(--text-dim);}
+.wv-cell .wv-actual{font-family:var(--mono);font-size:10px;color:var(--accent);margin-top:3px;}
+.wv-cell .wv-check{position:absolute;top:5px;right:5px;width:14px;height:14px;border-radius:3px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:9px;}
+.wv-cell.wv-done .wv-check{background:var(--accent);border-color:var(--accent);color:var(--bg);}
+.wv-weekend{background:rgba(240,168,74,0.04);border-color:rgba(240,168,74,0.15);}
+
+/* Actuals input popup */
+.actual-input-wrap{margin-top:4px;}
+.actual-input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:3px 5px;color:var(--accent2);font-family:var(--mono);font-size:9px;outline:none;}
+.actual-input:focus{border-color:var(--accent2);}
+
+/* ===== EVENING PLANNER (SIMPLIFIED) ===== */
+.eve-block{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:8px;display:flex;align-items:flex-start;gap:14px;transition:all 0.2s;}
+.eve-block.eve-done{border-color:rgba(200,240,74,0.3);background:rgba(200,240,74,0.04);}
+.eve-block-check{width:24px;height:24px;border-radius:6px;border:1.5px solid var(--border);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s;flex-shrink:0;margin-top:1px;font-size:13px;color:transparent;}
+.eve-block-check.on{background:var(--accent);border-color:var(--accent);color:var(--bg);}
+.eve-block-body{flex:1;}
+.eve-block-name{font-size:14px;font-weight:500;color:var(--text);}
+.eve-block-time{font-family:var(--mono);font-size:10px;color:var(--text-dim);margin-top:2px;}
+.eve-block-emoji{font-size:18px;flex-shrink:0;margin-top:1px;}
+
+.eve-freetext{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;color:var(--text);font-family:var(--mono);font-size:11px;resize:none;height:80px;outline:none;transition:border-color 0.2s;margin-top:2px;}
+.eve-freetext:focus{border-color:rgba(200,240,74,0.3);}
+.eve-freetext::placeholder{color:var(--text-dim);}
+
+/* ===== DAILY TRACKER ===== */
+.tracker-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(max-width:600px){.tracker-grid{grid-template-columns:1fr;}}
+.tracker-item{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;transition:all 0.2s;}
+.tracker-item.done-item{border-color:rgba(200,240,74,0.25);background:rgba(200,240,74,0.04);}
+.tracker-item-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.tracker-item-name{font-family:var(--display);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-mid);}
+.tracker-item.done-item .tracker-item-name{color:var(--accent);}
+.check-toggle{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--border);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s;font-size:12px;color:transparent;}
+.check-toggle.on{background:var(--accent);border-color:var(--accent);color:var(--bg);}
+.tracker-note{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:7px 9px;color:var(--text);font-family:var(--mono);font-size:10px;resize:none;height:48px;outline:none;transition:border-color 0.2s;}
+.tracker-note:focus{border-color:rgba(200,240,74,0.3);}
+.tracker-note::placeholder{color:var(--text-dim);}
+
+/* RATING */
+.rating-section{display:flex;align-items:center;gap:10px;}
+.rating-label{font-family:var(--mono);font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;}
+.rating-stars{display:flex;gap:4px;}
+.star{font-size:20px;cursor:pointer;color:var(--border);transition:color 0.15s;line-height:1;}
+.star.lit{color:var(--accent4);}
+
+/* STREAK */
+.streak-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;}
+.streak-day{aspect-ratio:1;border-radius:5px;background:var(--surface2);border:1px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);font-size:9px;color:var(--text-dim);gap:2px;}
+.streak-day.filled{background:rgba(200,240,74,0.15);border-color:rgba(200,240,74,0.4);color:var(--accent);}
+.streak-day.today-day{border-color:var(--accent);}
+.streak-day .day-label{font-size:7px;}
+
+/* SCHEDULE */
+.schedule-grid{display:flex;flex-direction:column;gap:3px;}
+.sched-block{display:grid;grid-template-columns:100px 1fr auto;align-items:center;gap:12px;padding:9px 12px;border-radius:7px;background:var(--surface2);border:1px solid transparent;transition:all 0.15s;}
+.sched-block:hover{border-color:var(--border);}
+.sched-block.done{border-color:rgba(200,240,74,0.15);background:rgba(200,240,74,0.03);}
+.sched-block.current{border-color:var(--accent);background:rgba(200,240,74,0.07);animation:pulse-border 2s infinite;}
+@keyframes pulse-border{0%,100%{border-color:var(--accent);}50%{border-color:rgba(200,240,74,0.3);}}
+.sched-time{font-family:var(--mono);font-size:10px;color:var(--text-dim);}
+.sched-label{font-size:12px;color:var(--text);font-weight:500;}
+.sched-label small{display:block;font-size:9px;color:var(--text-dim);margin-top:1px;font-family:var(--mono);}
+.sched-tag{font-family:var(--mono);font-size:8px;letter-spacing:1px;text-transform:uppercase;padding:2px 6px;border-radius:4px;}
+.tag-health{background:rgba(74,240,200,0.1);color:var(--accent2);}
+.tag-work{background:rgba(200,240,74,0.1);color:var(--accent);}
+.tag-deep{background:rgba(240,168,74,0.1);color:var(--accent4);}
+.tag-personal{background:rgba(240,74,138,0.1);color:var(--accent3);}
+.tag-commute{background:rgba(107,107,128,0.15);color:var(--text-dim);}
+
+/* SAVE BAR */
+.save-bar{position:sticky;bottom:20px;display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:11px 16px;margin-top:16px;backdrop-filter:blur(10px);}
+.save-status{font-family:var(--mono);font-size:10px;color:var(--text-dim);letter-spacing:1px;}
+.save-status.saved{color:var(--accent);}
+.save-status.saving{color:var(--accent4);}
+.save-status.error{color:var(--accent3);}
+.save-btn{padding:8px 18px;background:var(--accent);border:none;border-radius:7px;color:var(--bg);font-family:var(--display);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all 0.2s;}
+.save-btn:hover{background:#d4f560;transform:translateY(-1px);}
+.save-btn:active{transform:translateY(0);}
+
+/* TOAST */
+.toast{position:fixed;bottom:80px;right:20px;background:var(--surface);border:1px solid var(--accent);border-radius:8px;padding:10px 16px;font-family:var(--mono);font-size:10px;color:var(--accent);letter-spacing:1px;z-index:1000;opacity:0;transform:translateY(10px);transition:all 0.3s;pointer-events:none;}
+.toast.show{opacity:1;transform:translateY(0);}
+
+/* REMINDERS */
+.reminders-box{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-top:10px;}
+.reminders-title{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px;}
+.reminder-item{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(42,42,53,0.5);font-size:11px;}
+.reminder-item:last-child{border-bottom:none;}
+.reminder-time{font-family:var(--mono);color:var(--accent);font-size:10px;min-width:70px;}
+.reminder-label{color:var(--text-mid);}
+.copy-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;background:rgba(200,240,74,0.1);border:1px solid rgba(200,240,74,0.3);border-radius:6px;color:var(--accent);font-family:var(--mono);font-size:9px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all 0.2s;margin-top:10px;}
+.copy-btn:hover{background:rgba(200,240,74,0.2);}
+
+/* Week header context */
+.week-context{display:flex;align-items:center;gap:16px;margin-bottom:16px;padding:12px 16px;background:var(--surface2);border-radius:8px;border:1px solid var(--border);}
+.wc-label{font-family:var(--mono);font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;}
+.wc-val{font-family:var(--display);font-size:18px;font-weight:800;color:var(--accent);margin-left:4px;}
+.wc-sep{color:var(--border);}
+
+/* Responsive */
+@media(max-width:700px){
+  .week-view-grid{grid-template-columns:80px repeat(6,1fr);}
+  .milestone-header,.milestone-row{grid-template-columns:1fr 60px 60px 60px;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <h1>Personal <span>OS</span></h1>
+    <p>Kayz · Daily Operating System</p>
+  </div>
+  <div class="header-right">
+    <div id="live-time">--:--:--</div>
+    <div id="live-date">Loading...</div>
+  </div>
+</div>
+
+<!-- WEEK STRIP -->
+<div class="week-strip" id="week-strip"></div>
+<!-- PAST ENTRY BANNER -->
+<div id="past-banner" style="display:none;background:rgba(240,168,74,0.08);border:1px solid rgba(240,168,74,0.3);border-radius:8px;padding:9px 14px;margin-bottom:16px;font-family:var(--mono);font-size:10px;color:var(--accent4);letter-spacing:1px;display:none;align-items:center;justify-content:space-between;">
+  <span id="past-banner-text">📅 Viewing past entry</span>
+  <button onclick="jumpToDate(todayStr())" style="background:rgba(240,168,74,0.15);border:1px solid rgba(240,168,74,0.4);border-radius:5px;color:var(--accent4);font-family:var(--mono);font-size:9px;padding:4px 9px;cursor:pointer;letter-spacing:1px;">↩ Back to Today</button>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('milestones',this)">Weekly Plan</button>
+  <button class="tab-btn" onclick="switchTab('weekview',this)">Week View</button>
+  <button class="tab-btn" onclick="switchTab('schedule',this)">Schedule</button>
+  <button class="tab-btn" onclick="switchTab('evening',this)">Evening</button>
+  <button class="tab-btn" onclick="switchTab('tracker',this)">Tracker</button>
+</div>
+
+<!-- ===== TAB: WEEKLY MILESTONES ===== -->
+<div id="tab-milestones" class="tab-panel active">
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Weekly Time Forecast <span class="sub" id="milestone-week-label"></span></div>
+
+    <div class="week-context">
+      <span class="wc-label">Weekday capacity</span><span class="wc-val">~8h</span>
+      <span class="wc-sep">|</span>
+      <span class="wc-label">Saturday</span><span class="wc-val">6h</span>
+      <span class="wc-sep">|</span>
+      <span class="wc-label">Sunday</span><span class="wc-val">6h</span>
+      <span class="wc-sep">|</span>
+      <span class="wc-label">Total window</span><span class="wc-val" id="total-week-hrs">—</span>
+    </div>
+
+    <div class="section-label">Time split by workstream</div>
+    <p style="font-family:var(--mono);font-size:10px;color:var(--text-dim);margin-bottom:12px;">Set your target hours per stream for the week. Sunday night planning.</p>
+
+    <div id="forecast-blocks"></div>
+
+    <div class="hours-summary">
+      <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim);min-width:120px;">ALLOCATED / AVAILABLE</span>
+      <div class="hours-bar-wrap"><div class="hours-bar-fill" id="alloc-bar" style="width:0%"></div></div>
+      <span class="hours-total" id="alloc-total">0h / 52h</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Weekly Milestone Targets <span class="sub">set Sunday · track daily</span></div>
+
+    <div class="milestone-header">
+      <span>Workstream</span>
+      <span>Target</span>
+      <span>Actual</span>
+      <span>Progress</span>
+    </div>
+    <div id="milestone-rows"></div>
+  </div>
+
+  <div class="save-bar">
+    <span class="save-status" id="milestone-status">Not saved</span>
+    <button class="save-btn" onclick="saveMilestones()">Save Week Plan</button>
+  </div>
+</div>
+
+<!-- ===== TAB: WEEK VIEW ===== -->
+<div id="tab-weekview" class="tab-panel">
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Week View <span class="sub">planned vs actual</span></div>
+
+    <div class="progress-row">
+      <span class="progress-label">Week Score</span>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="week-score-bar" style="width:0%"></div></div>
+      <span class="progress-pct" id="week-score-pct">0%</span>
+    </div>
+
+    <div id="week-view-container" style="overflow-x:auto;"></div>
+  </div>
+
+  <div class="save-bar">
+    <span class="save-status" id="weekview-status">Not saved</span>
+    <button class="save-btn" onclick="saveWeekView()">Save Week</button>
+  </div>
+</div>
+
+<!-- ===== TAB: SCHEDULE ===== -->
+<div id="tab-schedule" class="tab-panel">
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Today's Schedule</div>
+    <div class="progress-row">
+      <span class="progress-label">Day Progress</span>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="day-progress" style="width:0%"></div></div>
+      <span class="progress-pct" id="day-pct">0%</span>
+    </div>
+
+    <div class="section-label">Morning</div>
+    <div class="schedule-grid">
+      <div class="sched-block" data-start="800" data-end="815"><span class="sched-time">08:00 AM</span><span class="sched-label">Wake Up + Detox Drink<small>Warm water + lemon / ACV immediately</small></span><span class="sched-tag tag-health">Health</span></div>
+      <div class="sched-block" data-start="815" data-end="830"><span class="sched-time">08:15–08:30</span><span class="sched-label">Protein Smoothie<small>Milk + plant protein + moringa + chia + PB</small></span><span class="sched-tag tag-health">Health</span></div>
+      <div class="sched-block" data-start="830" data-end="900"><span class="sched-time">08:30–09:00</span><span class="sched-label">Bath + Prayer + Get Ready<small>Prepare coffee to carry, lunch to go</small></span><span class="sched-tag tag-personal">Personal</span></div>
+      <div class="sched-block" data-start="900" data-end="930"><span class="sched-time">09:00–09:30</span><span class="sched-label">Commute to Office<small>Coffee in hand</small></span><span class="sched-tag tag-commute">Commute</span></div>
+    </div>
+
+    <div class="section-label">Office — Deep Work</div>
+    <div class="schedule-grid">
+      <div class="sched-block" data-start="930" data-end="1100"><span class="sched-time">09:30–11:00</span><span class="sched-label">Deep Work Block 1<small>SA proposals / client work</small></span><span class="sched-tag tag-deep">Deep</span></div>
+      <div class="sched-block" data-start="1100" data-end="1115"><span class="sched-time">11:00–11:15</span><span class="sched-label">Break + Walk<small>Short circuit breaker</small></span><span class="sched-tag tag-health">Health</span></div>
+      <div class="sched-block" data-start="1115" data-end="1245"><span class="sched-time">11:15–12:45</span><span class="sched-label">Deep Work Block 2<small>SA upskill / PU model / learning</small></span><span class="sched-tag tag-deep">Deep</span></div>
+      <div class="sched-block" data-start="1245" data-end="1330"><span class="sched-time">12:45–01:30</span><span class="sched-label">Lunch<small>Eat away from screen</small></span><span class="sched-tag tag-health">Health</span></div>
+      <div class="sched-block" data-start="1330" data-end="1500"><span class="sched-time">01:30–03:00</span><span class="sched-label">Deep Work Block 3<small>Proposals / account strategy</small></span><span class="sched-tag tag-deep">Deep</span></div>
+      <div class="sched-block" data-start="1500" data-end="1515"><span class="sched-time">03:00–03:15</span><span class="sched-label">Break<small>Walk / coffee</small></span><span class="sched-tag tag-health">Health</span></div>
+      <div class="sched-block" data-start="1515" data-end="1645"><span class="sched-time">03:15–04:45</span><span class="sched-label">Deep Work Block 4<small>Blogging / lighter cognition tasks</small></span><span class="sched-tag tag-work">Work</span></div>
+      <div class="sched-block" data-start="1645" data-end="1800"><span class="sched-time">04:45–06:00</span><span class="sched-label">Wrap Up + Emails<small>Admin, follow-ups, end of day notes</small></span><span class="sched-tag tag-work">Work</span></div>
+    </div>
+
+    <div class="section-label">Evening</div>
+    <div class="schedule-grid">
+      <div class="sched-block" data-start="1800" data-end="1930"><span class="sched-time">06:00–07:30</span><span class="sched-label">Commute Home<small>Decompress, no screens if possible</small></span><span class="sched-tag tag-commute">Commute</span></div>
+      <div class="sched-block" data-start="1930" data-end="2030"><span class="sched-time">07:45–08:30</span><span class="sched-label">Exercise<small>45 mins — cycling / strength / walk</small></span><span class="sched-tag tag-health">Health</span></div>
+      <div class="sched-block" data-start="2030" data-end="2100"><span class="sched-time">08:30–09:00</span><span class="sched-label">Bath + Meditate / Prayer<small>Cool down, 5–10 mins grounding</small></span><span class="sched-tag tag-personal">Personal</span></div>
+      <div class="sched-block" data-start="2100" data-end="2130"><span class="sched-time">09:00–09:30</span><span class="sched-label">Dinner + Wife Time<small>Kitchen together, eat, light conversation</small></span><span class="sched-tag tag-personal">Personal</span></div>
+      <div class="sched-block" data-start="2130" data-end="2300"><span class="sched-time">09:30–11:00</span><span class="sched-label">Product / White Paper Work<small>RixTrace or whitepaper — artifact output required</small></span><span class="sched-tag tag-deep">Deep</span></div>
+      <div class="sched-block" data-start="2300" data-end="2345"><span class="sched-time">11:00–11:30</span><span class="sched-label">Journaling + Reading<small>Wind down, no screens after this</small></span><span class="sched-tag tag-personal">Personal</span></div>
+      <div class="sched-block" data-start="2345" data-end="2359"><span class="sched-time">11:45 PM</span><span class="sched-label">Lights Out<small>Sleep by midnight — non-negotiable</small></span><span class="sched-tag tag-health">Health</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Apple Reminders Export</div>
+    <p style="font-size:11px;color:var(--text-dim);margin-bottom:10px;font-family:var(--mono);">Add these as recurring daily reminders.</p>
+    <div class="reminders-box">
+      <div class="reminders-title">Daily Reminders — Set as Repeating Every Day</div>
+      <div id="reminders-list"></div>
+    </div>
+    <button class="copy-btn" onclick="copyReminders()">⎘ Copy All Reminders</button>
+  </div>
+</div>
+
+<!-- ===== TAB: EVENING PLANNER ===== -->
+<div id="tab-evening" class="tab-panel">
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Evening Planner <span class="sub" id="eve-date-label"></span></div>
+
+    <div class="progress-row">
+      <span class="progress-label">Evening Done</span>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="eve-progress" style="width:0%"></div></div>
+      <span class="progress-pct" id="eve-pct">0%</span>
+    </div>
+
+    <div id="eve-blocks"></div>
+
+    <div class="section-label" style="margin-top:16px;">What actually happened tonight</div>
+    <textarea class="eve-freetext" id="eve-freetext" placeholder="Free-form log — what did you do, how did it go, anything notable from tonight..."></textarea>
+  </div>
+
+  <div class="save-bar">
+    <span class="save-status" id="evening-status">Not saved</span>
+    <button class="save-btn" onclick="saveEvening()">Save Evening</button>
+  </div>
+</div>
+
+<!-- ===== TAB: DAILY TRACKER ===== -->
+<div id="tab-tracker" class="tab-panel">
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Daily Tracker Hub</div>
+
+    <div class="progress-row">
+      <span class="progress-label">Today's Score</span>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="track-progress" style="width:0%"></div></div>
+      <span class="progress-pct" id="track-pct">0%</span>
+    </div>
+
+    <div class="section-label">Work Systems</div>
+    <div class="tracker-grid">
+      <div class="tracker-item" id="ti-sa_upskill">
+        <div class="tracker-item-header"><span class="tracker-item-name">SA Upskill</span><div class="check-toggle" onclick="toggleTracker('sa_upskill')">✓</div></div>
+        <textarea class="tracker-note" id="note-sa_upskill" placeholder="What did you learn / cover today?"></textarea>
+      </div>
+      <div class="tracker-item" id="ti-rixtrace">
+        <div class="tracker-item-header"><span class="tracker-item-name">RixTrace</span><div class="check-toggle" onclick="toggleTracker('rixtrace')">✓</div></div>
+        <textarea class="tracker-note" id="note-rixtrace" placeholder="Account touched / pipeline update?"></textarea>
+      </div>
+      <div class="tracker-item" id="ti-whitepaper">
+        <div class="tracker-item-header"><span class="tracker-item-name">White Paper</span><div class="check-toggle" onclick="toggleTracker('whitepaper')">✓</div></div>
+        <textarea class="tracker-note" id="note-whitepaper" placeholder="Section written / research done?"></textarea>
+      </div>
+      <div class="tracker-item" id="ti-product">
+        <div class="tracker-item-header"><span class="tracker-item-name">Product / CNIS</span><div class="check-toggle" onclick="toggleTracker('product')">✓</div></div>
+        <textarea class="tracker-note" id="note-product" placeholder="Artifact produced? Diagram / module / doc?"></textarea>
+      </div>
+    </div>
+
+    <div class="section-label">Personal Systems</div>
+    <div class="tracker-grid">
+      <div class="tracker-item" id="ti-pers_evol">
+        <div class="tracker-item-header"><span class="tracker-item-name">Pers-Evol</span><div class="check-toggle" onclick="toggleTracker('pers_evol')">✓</div></div>
+        <textarea class="tracker-note" id="note-pers_evol" placeholder="What evolved — health, mindset, habit?"></textarea>
+      </div>
+      <div class="tracker-item" id="ti-exercise">
+        <div class="tracker-item-header"><span class="tracker-item-name">Exercise</span><div class="check-toggle" onclick="toggleTracker('exercise')">✓</div></div>
+        <textarea class="tracker-note" id="note-exercise" placeholder="What did you do? Duration?"></textarea>
+      </div>
+      <div class="tracker-item" id="ti-wife_time">
+        <div class="tracker-item-header"><span class="tracker-item-name">Wife Time</span><div class="check-toggle" onclick="toggleTracker('wife_time')">✓</div></div>
+        <textarea class="tracker-note" id="note-wife_time" placeholder="Meaningful moment today?"></textarea>
+      </div>
+      <div class="tracker-item" id="ti-journaling">
+        <div class="tracker-item-header"><span class="tracker-item-name">Journaling</span><div class="check-toggle" onclick="toggleTracker('journaling')">✓</div></div>
+        <textarea class="tracker-note" id="note-journaling" placeholder="One insight from today..."></textarea>
+      </div>
+    </div>
+
+    <div class="section-label">Day Rating</div>
+    <div class="rating-section">
+      <span class="rating-label">Rate Today</span>
+      <div class="rating-stars" id="rating-stars">
+        <span class="star" onclick="setRating(1)">★</span>
+        <span class="star" onclick="setRating(2)">★</span>
+        <span class="star" onclick="setRating(3)">★</span>
+        <span class="star" onclick="setRating(4)">★</span>
+        <span class="star" onclick="setRating(5)">★</span>
+      </div>
+    </div>
+
+    <div class="section-label" style="margin-top:18px;">7-Day Streak</div>
+    <div class="streak-grid" id="streak-grid"></div>
+  </div>
+
+  <div class="save-bar">
+    <span class="save-status" id="tracker-status">Not saved</span>
+    <button class="save-btn" onclick="saveTracker()">Save Day</button>
+  </div>
+</div>
+
+</div><!-- /app -->
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL = 'https://veovscvlsegoiuphvgwu.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZlb3ZzY3Zsc2Vnb2l1cGh2Z3d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ0NTM2OTEsImV4cCI6MjA5MDAyOTY5MX0.xWg1HjwUs_FC285cYpA8VcCeqSqFKLn1j_2llnm9Zrk';
+// ── DB: veovscvlsegoiuphvgwu · Personal OS v2 ──────────
+const headers = {'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':`Bearer ${SUPABASE_KEY}`};
+
+// ─── STATE ───────────────────────────────────────────
+let trackerState = {sa_upskill:false,rixtrace:false,whitepaper:false,product:false,pers_evol:false,exercise:false,wife_time:false,journaling:false};
+let currentRating = 0;
+let eveningState = {exercise:false,wife_time:false,deep_work:false,wind_down:false,meditation:false};
+let weekViewState = {};
+let milestoneTargets = {};
+let forecastHours = {};
+
+// ─── HELPERS ─────────────────────────────────────────
+function todayStr(){return new Date().toISOString().split('T')[0];}
+
+function getWeekDates(){
+  const today = new Date();
+  const dow = today.getDay(); // 0=Sun
+  // Week runs Mon–Sun; start from Monday
+  const monday = new Date(today);
+  monday.setDate(today.getDate() - (dow === 0 ? 6 : dow - 1));
+  const days = [];
+  for(let i=0;i<7;i++){
+    const d = new Date(monday);
+    d.setDate(monday.getDate()+i);
+    days.push(d);
+  }
+  return days;
+}
+
+function getWeekStr(){
+  const days = getWeekDates();
+  const fmt = d => d.toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+  return `${fmt(days[0])} – ${fmt(days[6])}`;
+}
+
+function dateStr(d){return d.toISOString().split('T')[0];}
+
+// ─── CLOCK ───────────────────────────────────────────
+function updateClock(){
+  const now = new Date();
+  document.getElementById('live-time').textContent = now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  document.getElementById('live-date').textContent = now.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  updateScheduleHighlight(now);
+}
+setInterval(updateClock,1000);
+updateClock();
+
+// ─── TABS ─────────────────────────────────────────────
+function switchTab(name,btn){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if(btn) btn.classList.add('active');
+}
+
+// ─── WEEK STRIP ───────────────────────────────────────
+function buildWeekStrip(){
+  const days = getWeekDates();
+  const today = todayStr();
+  const strip = document.getElementById('week-strip');
+  const names = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  strip.innerHTML = days.map((d,i)=>{
+    const ds = dateStr(d);
+    const isToday = ds === today;
+    const isWeekend = i >= 5;
+    return `<div class="week-day${isToday?' today-wd active-day':''}${isWeekend?' weekend-wd':''}" onclick="jumpToDate('${ds}')">
+      <div class="wd-name">${names[i]}</div>
+      <div class="wd-date">${d.getDate()}</div>
+      <div class="wd-score" id="ws-score-${ds}">—</div>
+    </div>`;
+  }).join('');
+}
+
+// ─── SELECTED DATE (past entry viewer) ───────────────
+let selectedDate = todayStr();
+
+function jumpToDate(ds){
+  selectedDate = ds;
+  // Rebuild strip with active highlight
+  const days = getWeekDates();
+  const names = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const strip = document.getElementById('week-strip');
+  strip.innerHTML = days.map((d,i)=>{
+    const s = dateStr(d);
+    const isToday = s === todayStr();
+    const isActive = s === ds;
+    return `<div class="week-day${isToday?' today-wd':''}${isActive?' active-day':''}" onclick="jumpToDate('${s}')">
+      <div class="wd-name">${names[i]}</div>
+      <div class="wd-date">${d.getDate()}</div>
+      <div class="wd-score" id="ws-score-${s}">—</div>
+    </div>`;
+  }).join('');
+  loadWeekStripScores();
+  loadTrackerForDate(ds);
+  loadEveningForDate(ds);
+  loadWeekViewForDate(ds);
+  // Show/hide past banner
+  const banner = document.getElementById('past-banner');
+  const bannerText = document.getElementById('past-banner-text');
+  if(ds !== todayStr()){
+    banner.style.display='flex';
+    bannerText.textContent='📅 Viewing past entry — '+ds+' (read-only)';
+  } else {
+    banner.style.display='none';
+  }
+  showToast(ds === todayStr() ? '📅 Today' : '📅 '+ds);
+}
+
+// ─── SCHEDULE HIGHLIGHT ───────────────────────────────
+function updateScheduleHighlight(now){
+  const mins = now.getHours()*100+now.getMinutes();
+  document.querySelectorAll('.sched-block').forEach(b=>{
+    b.classList.remove('current','done');
+    const s=parseInt(b.dataset.start),e=parseInt(b.dataset.end);
+    if(mins>e)b.classList.add('done');
+    else if(mins>=s&&mins<e)b.classList.add('current');
+  });
+  const dayStart=800,dayEnd=2359;
+  const clamped=Math.min(Math.max(mins,dayStart),dayEnd);
+  const pct=Math.round(((clamped-dayStart)/(dayEnd-dayStart))*100);
+  document.getElementById('day-progress').style.width=pct+'%';
+  document.getElementById('day-pct').textContent=pct+'%';
+}
+
+// ─── REMINDERS ────────────────────────────────────────
+const remindersList=[
+  {time:'08:00 AM',label:'🌅 Wake Up + Detox Drink'},
+  {time:'08:15 AM',label:'🥛 Protein Smoothie'},
+  {time:'08:30 AM',label:'🚿 Bath + Prayer + Prepare lunch'},
+  {time:'09:00 AM',label:'☕ Leave for office — coffee in hand'},
+  {time:'09:30 AM',label:'🧠 Deep Work Block 1 — SA / Proposals'},
+  {time:'11:00 AM',label:'🚶 Break + Short Walk'},
+  {time:'11:15 AM',label:'📚 Deep Work Block 2 — Upskill'},
+  {time:'12:45 PM',label:'🍱 Lunch — away from screen'},
+  {time:'01:30 PM',label:'💼 Deep Work Block 3 — Proposals'},
+  {time:'03:15 PM',label:'✍️ Deep Work Block 4 — Blog / Lighter tasks'},
+  {time:'04:45 PM',label:'📧 Wrap Up + Emails'},
+  {time:'07:45 PM',label:'🚴 Exercise — 45 mins START NOW'},
+  {time:'08:45 PM',label:'🧘 Bath + Meditate / Prayer'},
+  {time:'09:00 PM',label:'🍽️ Dinner + Wife Time'},
+  {time:'09:30 PM',label:'⚡ Product / White Paper Work'},
+  {time:'11:00 PM',label:'📔 Journaling + Reading'},
+  {time:'11:45 PM',label:'🌙 Lights Out — Sleep'},
+];
+function buildReminders(){
+  document.getElementById('reminders-list').innerHTML=remindersList.map(r=>`
+    <div class="reminder-item"><span class="reminder-time">${r.time}</span><span class="reminder-label">${r.label}</span></div>
+  `).join('');
+}
+function copyReminders(){
+  navigator.clipboard.writeText(remindersList.map(r=>`${r.time} — ${r.label}`).join('\n')).then(()=>showToast('Reminders copied!'));
+}
+
+// ─── WEEKLY MILESTONES / FORECAST ─────────────────────
+const workstreams = [
+  {id:'sa_upskill', name:'SA Upskill', sub:'Certifications / learning', badge:'badge-deep', unit:'sessions', defaultTarget:5, defaultHrs:5},
+  {id:'rixtrace',  name:'RixTrace',   sub:'Product sessions',           badge:'badge-work', unit:'sessions', defaultTarget:4, defaultHrs:4},
+  {id:'whitepaper',name:'White Paper', sub:'Sections / modules',        badge:'badge-deep', unit:'sections', defaultTarget:2, defaultHrs:3},
+  {id:'product',   name:'Product / CNIS', sub:'Artifacts produced',     badge:'badge-work', unit:'artifacts',defaultTarget:3, defaultHrs:3},
+  {id:'exercise',  name:'Exercise',    sub:'Sessions this week',         badge:'badge-health',unit:'sessions',defaultTarget:5, defaultHrs:4},
+  {id:'wife_time', name:'Wife Time',   sub:'Quality moments logged',     badge:'badge-pers', unit:'moments', defaultTarget:7, defaultHrs:1},
+  {id:'journaling',name:'Journaling',  sub:'Journal entries',            badge:'badge-pers', unit:'entries', defaultTarget:5, defaultHrs:1},
+  {id:'blogging',  name:'Blogging',    sub:'Posts drafted / published',  badge:'badge-work', unit:'posts',   defaultTarget:1, defaultHrs:2},
+];
+
+const TOTAL_WEEK_HRS = 52; // 5 weekdays ~8h + Sat 6h + Sun 6h = 46h usable. Show 52 as ceiling.
+document.getElementById('total-week-hrs').textContent = TOTAL_WEEK_HRS+'h';
+
+function buildForecastBlocks(){
+  const container = document.getElementById('forecast-blocks');
+  container.innerHTML = workstreams.map(ws=>{
+    const hrs = forecastHours[ws.id] || ws.defaultHrs;
+    return `
+    <div class="forecast-block">
+      <div class="fb-header">
+        <span class="fb-name">${ws.name} <small style="font-family:var(--mono);font-size:9px;color:var(--text-dim);">${ws.sub}</small></span>
+        <span class="fb-badge ${ws.badge}">${ws.unit}</span>
+      </div>
+      <div class="fb-hours-row">
+        <span class="fb-hrs-label">Target hours</span>
+        <input type="number" class="fb-hrs-input" id="fh-${ws.id}" min="0" max="20" step="0.5" value="${hrs}" onchange="updateAllocBar()">
+        <span class="fb-hrs-spacer">h / week</span>
+      </div>
+      <textarea class="fb-note" id="fn-${ws.id}" placeholder="Focus areas this week — what specifically will you work on?"></textarea>
+    </div>`;
+  }).join('');
+  updateAllocBar();
+}
+
+function updateAllocBar(){
+  let total = 0;
+  workstreams.forEach(ws=>{
+    const v = parseFloat(document.getElementById('fh-'+ws.id)?.value)||0;
+    total += v;
+  });
+  const pct = Math.min(100, Math.round((total/TOTAL_WEEK_HRS)*100));
+  document.getElementById('alloc-bar').style.width=pct+'%';
+  document.getElementById('alloc-total').textContent=total.toFixed(1)+'h / '+TOTAL_WEEK_HRS+'h';
+  if(total > TOTAL_WEEK_HRS){
+    document.getElementById('alloc-bar').style.background='var(--accent3)';
+  } else {
+    document.getElementById('alloc-bar').style.background='var(--accent)';
+  }
+}
+
+function buildMilestoneRows(){
+  const container = document.getElementById('milestone-rows');
+  container.innerHTML = `
+    <div class="milestone-header">
+      <span>Workstream</span><span>Target</span><span>Actual</span><span>Progress</span>
+    </div>` +
+  workstreams.map(ws=>{
+    const target = milestoneTargets[ws.id+'_target'] || ws.defaultTarget;
+    const actual = milestoneTargets[ws.id+'_actual'] || 0;
+    const pct = target > 0 ? Math.min(100,Math.round((actual/target)*100)) : 0;
+    const hitClass = actual >= target ? 'ms-hit' : (actual > 0 ? '' : '');
+    const actualClass = actual >= target ? 'beat' : (actual > 0 ? '' : 'behind');
+    return `
+    <div class="milestone-row ${hitClass}" id="ms-${ws.id}">
+      <span class="ms-name">${ws.name}<small>${ws.sub}</small></span>
+      <div class="ms-cell">
+        <input type="number" class="ms-target-input" id="mt-${ws.id}" min="0" max="50" value="${target}" onchange="updateMilestoneActual('${ws.id}')">
+        <div class="ms-unit">${ws.unit}</div>
+      </div>
+      <div class="ms-cell">
+        <input type="number" class="ms-target-input" id="ma-${ws.id}" min="0" max="50" value="${actual}" style="color:var(--accent2)" onchange="updateMilestoneActual('${ws.id}')">
+        <div class="ms-unit">done</div>
+      </div>
+      <div class="ms-cell">
+        <div class="ms-bar-wrap"><div class="ms-bar-fill" id="mb-${ws.id}" style="width:${pct}%"></div></div>
+        <div class="ms-unit">${pct}%</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateMilestoneActual(id){
+  const target = parseFloat(document.getElementById('mt-'+id)?.value)||0;
+  const actual = parseFloat(document.getElementById('ma-'+id)?.value)||0;
+  const pct = target>0 ? Math.min(100,Math.round((actual/target)*100)) : 0;
+  const bar = document.getElementById('mb-'+id);
+  const row = document.getElementById('ms-'+id);
+  if(bar) bar.style.width=pct+'%';
+  if(row){
+    row.classList.toggle('ms-hit', actual>=target && target>0);
+    row.classList.toggle('ms-behind', actual<target*0.5 && target>0);
+  }
+  // update week view score
+  updateWeekScore();
+}
+
+function updateWeekScore(){
+  let total=0, done=0;
+  workstreams.forEach(ws=>{
+    const t = parseFloat(document.getElementById('mt-'+ws.id)?.value)||0;
+    const a = parseFloat(document.getElementById('ma-'+ws.id)?.value)||0;
+    if(t>0){total++;if(a>=t)done++;}
+  });
+  const pct = total>0 ? Math.round((done/total)*100) : 0;
+  const bar = document.getElementById('week-score-bar');
+  const pctEl = document.getElementById('week-score-pct');
+  if(bar) bar.style.width=pct+'%';
+  if(pctEl) pctEl.textContent=pct+'%';
+}
+
+async function saveMilestones(){
+  const today = todayStr();
+  const weekLabel = getWeekStr();
+  setStatus('milestone-status','saving','Saving...');
+  try {
+    const payload = {week_label: weekLabel, log_date: today};
+    workstreams.forEach(ws=>{
+      payload[ws.id+'_hrs'] = parseFloat(document.getElementById('fh-'+ws.id)?.value)||0;
+      payload[ws.id+'_note'] = document.getElementById('fn-'+ws.id)?.value||'';
+      payload[ws.id+'_target'] = parseFloat(document.getElementById('mt-'+ws.id)?.value)||0;
+      payload[ws.id+'_actual'] = parseFloat(document.getElementById('ma-'+ws.id)?.value)||0;
+    });
+    await fetch(`${SUPABASE_URL}/rest/v1/weekly_milestones`,{
+      method:'POST',
+      headers:{...headers,'Prefer':'resolution=merge-duplicates,return=minimal'},
+      body:JSON.stringify(payload)
+    });
+    setStatus('milestone-status','saved','Saved ✓');
+    showToast('Week plan saved!');
+  } catch(e){setStatus('milestone-status','error','Error');}
+}
+
+// ─── WEEK VIEW GRID ────────────────────────────────────
+const wvStreams = [
+  {id:'sa_upskill',label:'SA Upskill',badge:'deep'},
+  {id:'rixtrace',label:'RixTrace',badge:'work'},
+  {id:'whitepaper',label:'White Paper',badge:'deep'},
+  {id:'exercise',label:'Exercise',badge:'health'},
+  {id:'wife_time',label:'Wife Time',badge:'pers'},
+  {id:'deep_work_eve',label:'Eve Deep Work',badge:'deep'},
+];
+
+function buildWeekView(){
+  const days = getWeekDates();
+  const today = todayStr();
+  const dayNames = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+
+  let html = `<div class="week-view-grid">`;
+  // Headers
+  html += `<div class="wv-header"></div>`;
+  days.forEach((d,i)=>{
+    const ds = dateStr(d);
+    const isToday = ds===today;
+    const isWeekend = i>=5;
+    html += `<div class="wv-header${isToday?' today-col':''}${isWeekend?' weekend-col':''}">${dayNames[i]}<br><span style="font-size:11px;color:var(--text-mid)">${d.getDate()}</span></div>`;
+  });
+
+  // Rows
+  wvStreams.forEach(stream=>{
+    html += `<div class="wv-row-label"><span style="font-size:10px">${stream.label}</span></div>`;
+    days.forEach((d,i)=>{
+      const ds = dateStr(d);
+      const key = `${stream.id}_${ds}`;
+      const state = weekViewState[key]||{done:false,planned:'',actual:''};
+      const isToday = ds===today;
+      const isWeekend = i>=5;
+      const isNA = false; // all days available
+
+      html += `<div class="wv-cell${state.done?' wv-done':''}${isToday?' wv-today':''}${isWeekend?' wv-weekend':''}" id="wvc-${key}" onclick="toggleWVCell('${stream.id}','${ds}')">
+        <div class="wv-check">${state.done?'✓':''}</div>
+        <div class="wv-planned" id="wvp-${key}">${state.planned||''}</div>
+        <div class="actual-input-wrap" onclick="event.stopPropagation()">
+          <input type="text" class="actual-input" id="wva-${key}" value="${state.actual||''}" placeholder="actual…" onchange="updateWVActual('${stream.id}','${ds}',this.value)" style="display:${isWeekend||isToday?'block':'none'}">
+        </div>
+      </div>`;
+    });
+  });
+
+  html += `</div>`;
+  document.getElementById('week-view-container').innerHTML = html;
+}
+
+function toggleWVCell(streamId, ds){
+  const key = `${streamId}_${ds}`;
+  if(!weekViewState[key]) weekViewState[key]={done:false,planned:'',actual:''};
+  weekViewState[key].done = !weekViewState[key].done;
+  const cell = document.getElementById('wvc-'+key);
+  const check = cell?.querySelector('.wv-check');
+  if(cell) cell.classList.toggle('wv-done', weekViewState[key].done);
+  if(check) check.textContent = weekViewState[key].done?'✓':'';
+  updateWeekScore();
+}
+
+function updateWVActual(streamId, ds, val){
+  const key = `${streamId}_${ds}`;
+  if(!weekViewState[key]) weekViewState[key]={done:false,planned:'',actual:''};
+  weekViewState[key].actual = val;
+}
+
+async function saveWeekView(){
+  setStatus('weekview-status','saving','Saving...');
+  try {
+    const rows = Object.entries(weekViewState).map(([key,val])=>{
+      const parts = key.split('_');
+      const ds = parts.pop();
+      const streamId = parts.join('_');
+      return {stream_id:streamId, log_date:ds, done:val.done, planned:val.planned||'', actual:val.actual||''};
+    });
+    await fetch(`${SUPABASE_URL}/rest/v1/week_view_entries`,{
+      method:'POST',
+      headers:{...headers,'Prefer':'resolution=merge-duplicates,return=minimal'},
+      body:JSON.stringify(rows)
+    });
+    setStatus('weekview-status','saved','Saved ✓');
+    showToast('Week view saved!');
+  } catch(e){setStatus('weekview-status','error','Error');}
+}
+
+// ─── EVENING PLANNER ──────────────────────────────────
+const eveBlocks = [
+  {id:'exercise',  emoji:'🚴', name:'Exercise',     time:'07:45 – 08:30 PM',  hint:'45 mins done'},
+  {id:'meditation',emoji:'🧘', name:'Meditate / Prayer', time:'08:45 – 09:00 PM', hint:'5–10 mins grounding'},
+  {id:'wife_time', emoji:'🤝', name:'Connect with Wife', time:'09:00 – 09:30 PM', hint:'Present, no phone'},
+  {id:'deep_work', emoji:'⚡', name:'Deep Work',    time:'09:30 – 11:00 PM',  hint:'RixTrace / whitepaper'},
+  {id:'wind_down', emoji:'📔', name:'Wind Down',    time:'11:00 – 11:30 PM',  hint:'Journal + reading'},
+];
+
+function buildEveBlocks(){
+  const today = new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+  document.getElementById('eve-date-label').textContent = today;
+  document.getElementById('eve-blocks').innerHTML = eveBlocks.map(b=>`
+    <div class="eve-block${eveningState[b.id]?' eve-done':''}" id="eb-${b.id}">
+      <span class="eve-block-emoji">${b.emoji}</span>
+      <div class="eve-block-body">
+        <div class="eve-block-name">${b.name}</div>
+        <div class="eve-block-time">${b.time} · ${b.hint}</div>
+      </div>
+      <div class="eve-block-check${eveningState[b.id]?' on':''}" id="ebc-${b.id}" onclick="toggleEveBlock('${b.id}')">✓</div>
+    </div>
+  `).join('');
+  updateEvePct();
+}
+
+function toggleEveBlock(id){
+  eveningState[id] = !eveningState[id];
+  const block = document.getElementById('eb-'+id);
+  const check = document.getElementById('ebc-'+id);
+  block.classList.toggle('eve-done', eveningState[id]);
+  check.classList.toggle('on', eveningState[id]);
+  updateEvePct();
+}
+
+function updateEvePct(){
+  const total = eveBlocks.length;
+  const done = eveBlocks.filter(b=>eveningState[b.id]).length;
+  const pct = Math.round((done/total)*100);
+  document.getElementById('eve-progress').style.width=pct+'%';
+  document.getElementById('eve-pct').textContent=pct+'%';
+}
+
+async function saveEvening(){
+  const today = todayStr();
+  if(selectedDate !== today){
+    showToast('⚠️ Switch to today to save');
+    return;
+  }
+  setStatus('evening-status','saving','Saving...');
+  try {
+    const payload = {
+      log_date: today,
+      freetext: document.getElementById('eve-freetext')?.value||'',
+    };
+    eveBlocks.forEach(b=>{payload[b.id+'_done']=eveningState[b.id]||false;});
+    await fetch(`${SUPABASE_URL}/rest/v1/evening_logs`,{
+      method:'POST',
+      headers:{...headers,'Prefer':'resolution=merge-duplicates,return=minimal'},
+      body:JSON.stringify(payload)
+    });
+    setStatus('evening-status','saved','Saved ✓');
+    showToast('Evening saved!');
+  } catch(e){setStatus('evening-status','error','Error');}
+}
+
+// ─── TRACKER ──────────────────────────────────────────
+function toggleTracker(key){
+  trackerState[key]=!trackerState[key];
+  const toggle=document.querySelector(`#ti-${key} .check-toggle`);
+  const item=document.getElementById('ti-'+key);
+  toggle?.classList.toggle('on',trackerState[key]);
+  item?.classList.toggle('done-item',trackerState[key]);
+  updateTrackerProgress();
+}
+
+function updateTrackerProgress(){
+  const keys=['sa_upskill','rixtrace','whitepaper','product','pers_evol','exercise','wife_time','journaling'];
+  const done=keys.filter(k=>trackerState[k]).length;
+  const pct=Math.round((done/keys.length)*100);
+  document.getElementById('track-progress').style.width=pct+'%';
+  document.getElementById('track-pct').textContent=pct+'%';
+}
+
+function setRating(n){
+  currentRating=n;
+  document.querySelectorAll('.star').forEach((s,i)=>s.classList.toggle('lit',i<n));
+}
+
+function buildStreak(history){
+  const grid=document.getElementById('streak-grid');
+  const today=new Date();
+  const days=['S','M','T','W','T','F','S'];
+  grid.innerHTML='';
+  for(let i=6;i>=0;i--){
+    const d=new Date(today);d.setDate(d.getDate()-i);
+    const ds=d.toISOString().split('T')[0];
+    const isToday=i===0;const filled=history.includes(ds);
+    const div=document.createElement('div');
+    div.className=`streak-day${filled?' filled':''}${isToday?' today-day':''}`;
+    div.innerHTML=`<span class="day-label">${days[d.getDay()]}</span><span>${d.getDate()}</span>`;
+    grid.appendChild(div);
+  }
+}
+
+// ─── TRACKER LOAD (date-aware) ────────────────────────
+async function loadTodayTracker(){
+  await loadTrackerForDate(todayStr());
+}
+
+async function loadTrackerForDate(ds){
+  const isToday = ds === todayStr();
+  // Reset UI first
+  ['sa_upskill','rixtrace','whitepaper','product','pers_evol','exercise','wife_time','journaling'].forEach(k=>{
+    trackerState[k]=false;
+    document.querySelector(`#ti-${k} .check-toggle`)?.classList.remove('on');
+    document.getElementById('ti-'+k)?.classList.remove('done-item');
+    const note=document.getElementById('note-'+k);
+    if(note)note.value='';
+  });
+  setRating(0);
+  currentRating=0;
+  setStatus('tracker-status', isToday?'':'past', isToday?'Not saved':'Past entry: '+ds);
+
+  try{
+    const res=await fetch(`${SUPABASE_URL}/rest/v1/daily_trackers?log_date=eq.${ds}&select=*`,{headers});
+    const data=await res.json();
+    if(data&&data.length>0){
+      const row=data[0];
+      const trackerKeys=['sa_upskill','rixtrace','whitepaper','product','pers_evol','exercise','wife_time','journaling'];
+      trackerKeys.forEach(k=>{
+        // handle both _done and _touched column variants
+        const val = row[`${k}_done`]??row[`${k}_touched`]??false;
+        trackerState[k]=val;
+        document.querySelector(`#ti-${k} .check-toggle`)?.classList.toggle('on',val);
+        document.getElementById('ti-'+k)?.classList.toggle('done-item',val);
+        const note=document.getElementById('note-'+k);
+        if(note)note.value=row[`${k}_note`]||'';
+      });
+      if(row.overall_rating)setRating(row.overall_rating);
+      updateTrackerProgress();
+      if(!isToday) setStatus('tracker-status','saved','Past entry: '+ds+' ✓');
+    } else if(!isToday){
+      setStatus('tracker-status','','No entry for '+ds);
+    }
+    // Always refresh streak
+    const sRes=await fetch(`${SUPABASE_URL}/rest/v1/daily_trackers?select=log_date,overall_rating&order=log_date.desc&limit=30`,{headers});
+    const sData=await sRes.json();
+    buildStreak((sData||[]).map(r=>r.log_date));
+    // Populate week strip scores
+    if(sData&&sData.length){
+      sData.forEach(r=>{
+        const el=document.getElementById('ws-score-'+r.log_date);
+        if(el){el.textContent=r.overall_rating?'★'+r.overall_rating:'✓';el.style.color='var(--accent2)';el.closest('.week-day')?.classList.add('has-score');}
+      });
+    }
+  }catch(e){console.error('Tracker load error:',e);buildStreak([]);}
+}
+
+// ─── EVENING LOAD (date-aware) ────────────────────────
+async function loadEveningForDate(ds){
+  const isToday = ds === todayStr();
+  // Reset
+  eveBlocks.forEach(b=>{
+    eveningState[b.id]=false;
+    const block=document.getElementById('eb-'+b.id);
+    const check=document.getElementById('ebc-'+b.id);
+    block?.classList.remove('eve-done');
+    check?.classList.remove('on');
+  });
+  const ft=document.getElementById('eve-freetext');
+  if(ft)ft.value='';
+  updateEvePct();
+  if(!isToday) setStatus('evening-status','','Past entry: '+ds);
+
+  try{
+    const res=await fetch(`${SUPABASE_URL}/rest/v1/evening_logs?log_date=eq.${ds}&select=*`,{headers});
+    const data=await res.json();
+    if(data&&data.length>0){
+      const row=data[0];
+      eveBlocks.forEach(b=>{
+        const val=row[b.id+'_done']||false;
+        eveningState[b.id]=val;
+        document.getElementById('eb-'+b.id)?.classList.toggle('eve-done',val);
+        document.getElementById('ebc-'+b.id)?.classList.toggle('on',val);
+      });
+      if(ft)ft.value=row.freetext||'';
+      updateEvePct();
+      if(!isToday) setStatus('evening-status','saved','Past: '+ds+' ✓');
+    }
+  }catch(e){console.error('Evening load error:',e);}
+}
+
+// ─── WEEK VIEW LOAD ───────────────────────────────────
+async function loadWeekViewForDate(ds){
+  // Load the full week containing ds
+  const days = getWeekDates();
+  const dateStrs = days.map(d=>dateStr(d));
+  try{
+    const res=await fetch(
+      `${SUPABASE_URL}/rest/v1/week_view_entries?log_date=in.(${dateStrs.join(',')})&select=*`,
+      {headers}
+    );
+    const data=await res.json();
+    if(data&&data.length){
+      data.forEach(row=>{
+        const key=`${row.stream_id}_${row.log_date}`;
+        weekViewState[key]={done:row.done||false,planned:row.planned||'',actual:row.actual||''};
+        const cell=document.getElementById('wvc-'+key);
+        const check=cell?.querySelector('.wv-check');
+        const actualInput=document.getElementById('wva-'+key);
+        if(cell) cell.classList.toggle('wv-done',row.done);
+        if(check) check.textContent=row.done?'✓':'';
+        if(actualInput) actualInput.value=row.actual||'';
+      });
+      updateWeekScore();
+    }
+  }catch(e){console.error('WeekView load error:',e);}
+}
+
+// ─── MILESTONES LOAD ──────────────────────────────────
+async function loadMilestones(){
+  // Load latest weekly milestone (by most recent log_date in this week)
+  const days = getWeekDates();
+  const dateStrs = days.map(d=>dateStr(d));
+  try{
+    const res=await fetch(
+      `${SUPABASE_URL}/rest/v1/weekly_milestones?log_date=in.(${dateStrs.join(',')})&order=log_date.desc&limit=1&select=*`,
+      {headers}
+    );
+    const data=await res.json();
+    if(data&&data.length>0){
+      const row=data[0];
+      workstreams.forEach(ws=>{
+        const hrsEl=document.getElementById('fh-'+ws.id);
+        const noteEl=document.getElementById('fn-'+ws.id);
+        const targetEl=document.getElementById('mt-'+ws.id);
+        const actualEl=document.getElementById('ma-'+ws.id);
+        if(hrsEl&&row[ws.id+'_hrs']!=null) hrsEl.value=row[ws.id+'_hrs'];
+        if(noteEl&&row[ws.id+'_note']) noteEl.value=row[ws.id+'_note'];
+        if(targetEl&&row[ws.id+'_target']!=null) targetEl.value=row[ws.id+'_target'];
+        if(actualEl&&row[ws.id+'_actual']!=null) actualEl.value=row[ws.id+'_actual'];
+        updateMilestoneActual(ws.id);
+      });
+      updateAllocBar();
+      setStatus('milestone-status','saved','Loaded ✓ ('+row.log_date+')');
+    }
+  }catch(e){console.error('Milestones load error:',e);}
+}
+
+// ─── WEEK STRIP SCORES ────────────────────────────────
+async function loadWeekStripScores(){
+  const days = getWeekDates();
+  const dateStrs = days.map(d=>dateStr(d));
+  try{
+    const res=await fetch(
+      `${SUPABASE_URL}/rest/v1/daily_trackers?log_date=in.(${dateStrs.join(',')})&select=log_date,overall_rating`,
+      {headers}
+    );
+    const data=await res.json();
+    if(data&&data.length){
+      data.forEach(r=>{
+        const el=document.getElementById('ws-score-'+r.log_date);
+        if(el){
+          el.textContent=r.overall_rating?'★'+r.overall_rating:'✓';
+          el.style.color='var(--accent2)';
+          el.closest?.('.week-day')?.classList.add('has-score');
+        }
+      });
+    }
+  }catch(e){console.error('Strip scores error:',e);}
+}
+
+async function saveTracker(){
+  const today=todayStr();
+  if(selectedDate !== today){
+    showToast('⚠️ Switch to today to save');
+    return;
+  }
+  setStatus('tracker-status','saving','Saving...');
+  try{
+    const payload={
+      log_date:today,
+      sa_upskill_done:trackerState.sa_upskill,
+      sa_upskill_note:document.getElementById('note-sa_upskill')?.value||'',
+      pers_evol_done:trackerState.pers_evol,
+      pers_evol_note:document.getElementById('note-pers_evol')?.value||'',
+      rixtrace_touched:trackerState.rixtrace,
+      rixtrace_note:document.getElementById('note-rixtrace')?.value||'',
+      whitepaper_touched:trackerState.whitepaper,
+      whitepaper_note:document.getElementById('note-whitepaper')?.value||'',
+      product_touched:trackerState.product,
+      product_note:document.getElementById('note-product')?.value||'',
+      exercise_done:trackerState.exercise,
+      exercise_note:document.getElementById('note-exercise')?.value||'',
+      wife_time_done:trackerState.wife_time,
+      wife_time_note:document.getElementById('note-wife_time')?.value||'',
+      journaling_done:trackerState.journaling,
+      journaling_note:document.getElementById('note-journaling')?.value||'',
+      overall_rating:currentRating
+    };
+    await fetch(`${SUPABASE_URL}/rest/v1/daily_trackers`,{
+      method:'POST',
+      headers:{...headers,'Prefer':'resolution=merge-duplicates,return=minimal'},
+      body:JSON.stringify(payload)
+    });
+    setStatus('tracker-status','saved','Saved ✓');
+    showToast('Day logged!');
+    const sRes=await fetch(`${SUPABASE_URL}/rest/v1/daily_trackers?select=log_date&order=log_date.desc&limit=30`,{headers});
+    const sData=await sRes.json();
+    buildStreak((sData||[]).map(r=>r.log_date));
+  }catch(e){setStatus('tracker-status','error','Error saving');}
+}
+
+// ─── MILESTONE WEEK LABEL ────────────────────────────
+document.getElementById('milestone-week-label').textContent = getWeekStr();
+
+// ─── STATUS + TOAST ───────────────────────────────────
+function setStatus(id,type,msg){
+  const el=document.getElementById(id);
+  if(el){el.className='save-status '+type;el.textContent=msg;}
+}
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ─── INIT ─────────────────────────────────────────────
+buildWeekStrip();
+buildReminders();
+buildForecastBlocks();
+buildMilestoneRows();
+buildWeekView();
+buildEveBlocks();
+buildStreak([]);
+loadTodayTracker();
+loadEveningForDate(todayStr());
+loadWeekViewForDate(todayStr());
+loadMilestones();
+loadWeekStripScores();
+</script>
+</body>
+</html>
